@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}CineMetrics AI{% endblock %}</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ── CSS Variables ──────────────────────────────────────────── */
+    :root {
+      --red:       #E50914;
+      --red-dim:   #B81D24;
+      --gold:      #F5A623;
+      --blue:      #4A90E2;
+      --bg:        #080808;
+      --surface:   #111111;
+      --surface2:  #1A1A1A;
+      --border:    #2A2A2A;
+      --text:      #E8E8E8;
+      --muted:     #888888;
+      --font-head: 'Bebas Neue', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --radius:    8px;
+    }
+
+    /* ── Reset ──────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Nav ────────────────────────────────────────────────────── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; gap: 0;
+      padding: 0 2rem;
+      height: 60px;
+      background: rgba(8,8,8,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-family: var(--font-head);
+      font-size: 1.6rem;
+      letter-spacing: 2px;
+      color: var(--red);
+      text-decoration: none;
+      margin-right: auto;
+    }
+    .nav-logo span { color: var(--text); }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 0 1.1rem;
+      height: 60px;
+      display: flex; align-items: center;
+      border-bottom: 2px solid transparent;
+      transition: color .2s, border-color .2s;
+    }
+    nav a:hover, nav a.active {
+      color: var(--text);
+      border-bottom-color: var(--red);
+    }
+
+    /* ── Layout ─────────────────────────────────────────────────── */
+    .page { max-width: 1200px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+    h1, h2, h3, h4 { font-family: var(--font-head); letter-spacing: 1.5px; }
+    h1 { font-size: clamp(2rem, 5vw, 3.2rem); }
+    h2 { font-size: clamp(1.4rem, 3vw, 2rem); }
+
+    /* ── Cards ──────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+
+    /* ── Stat Pill ──────────────────────────────────────────────── */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .stat-pill {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1rem;
+      text-align: center;
+    }
+    .stat-pill .value {
+      font-family: var(--font-head);
+      font-size: 2rem;
+      color: var(--red);
+      letter-spacing: 1px;
+    }
+    .stat-pill .label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-top: 2px;
+    }
+
+    /* ── Buttons ────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .6rem 1.4rem;
+      border-radius: var(--radius);
+      font-family: var(--font-body);
+      font-size: .85rem;
+      font-weight: 600;
+      letter-spacing: .5px;
+      cursor: pointer;
+      border: none;
+      transition: all .2s;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--red);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #ff1420; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(229,9,20,.4); }
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { border-color: var(--red); color: var(--red); }
+
+    /* ── Form ───────────────────────────────────────────────────── */
+    .form-group { margin-bottom: 1.1rem; }
+    .form-group label {
+      display: block;
+      font-size: .75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: .4rem;
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      padding: .65rem .9rem;
+      font-size: .9rem;
+      font-family: var(--font-body);
+      transition: border-color .2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: var(--red);
+    }
+
+    /* ── Badge ──────────────────────────────────────────────────── */
+    .badge {
+      display: inline-block;
+      padding: .2rem .65rem;
+      border-radius: 999px;
+      font-size: .7rem;
+      font-weight: 600;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+    }
+    .badge-hit  { background: rgba(229,9,20,.15); color: var(--red); border: 1px solid var(--red-dim); }
+    .badge-flop { background: rgba(74,144,226,.15); color: var(--blue); border: 1px solid #3a7bd5; }
+    .badge-gold { background: rgba(245,166,35,.15); color: var(--gold); border: 1px solid #c88a10; }
+
+    /* ── Chart image ────────────────────────────────────────────── */
+    .chart-img {
+      width: 100%; border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    /* ── Table ──────────────────────────────────────────────────── */
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    thead tr { border-bottom: 2px solid var(--border); }
+    th {
+      padding: .6rem .8rem;
+      text-align: left;
+      font-size: .7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+    }
+    td { padding: .65rem .8rem; border-bottom: 1px solid var(--border); }
+    tr:hover td { background: var(--surface2); }
+
+    /* ── Section header ─────────────────────────────────────────── */
+    .section-header {
+      display: flex; align-items: baseline; gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .section-header h2 { color: var(--text); }
+    .section-header .line {
+      flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* ── Loader ─────────────────────────────────────────────────── */
+    #loader {
+      display: none;
+      width: 20px; height: 20px;
+      border: 2px solid var(--border);
+      border-top-color: var(--red);
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Scrollbar ──────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+    /* ── Footer ─────────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem;
+      text-align: center;
+      font-size: .75rem;
+      color: var(--muted);
+      letter-spacing: .5px;
+    }
+    footer span { color: var(--red); }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/">CINE<span>METRICS</span></a>
+  <a href="/"          {% if request.endpoint == 'index'      %}class="active"{% endif %}>Home</a>
+  <a href="/dashboard" {% if request.endpoint == 'dashboard'  %}class="active"{% endif %}>Analytics</a>
+  <a href="/models"    {% if request.endpoint == 'models_page'%}class="active"{% endif %}>Models</a>
+  <a href="/predict"   {% if request.endpoint == 'predict_page'%}class="active"{% endif %}>Predict</a>
+  <a href="/recommend" {% if request.endpoint == 'recommend_page'%}class="active"{% endif %}>Recommend</a>
+</nav>
+
+{% block content %}{% endblock %}
+
+<footer>
+  Built with <span>♥</span> using Python · Flask · Scikit-learn · IMDb & TMDB Datasets
+</footer>
+
+</body>
+</html>

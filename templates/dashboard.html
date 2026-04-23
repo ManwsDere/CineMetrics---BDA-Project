@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Analytics Dashboard – CineMetrics AI{% endblock %}
+
+{% block extra_head %}
+<style>
+  .charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+    gap: 1.4rem;
+    margin-top: 1.5rem;
+  }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.2rem;
+    transition: border-color .2s;
+  }
+  .chart-card:hover { border-color: var(--red-dim); }
+  .chart-card h4 {
+    font-size: .7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: .8rem;
+  }
+  .chart-card.wide { grid-column: 1 / -1; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <!-- Page Header -->
+  <div class="section-header">
+    <h1>ANALYTICS DASHBOARD</h1>
+    <div class="line"></div>
+  </div>
+  <p style="color:var(--muted); margin-bottom:1.5rem; font-size:.9rem;">
+    Exploratory data analysis across <strong style="color:var(--text)">{{ stats.total_movies }}</strong> TMDB movies
+    and <strong style="color:var(--text)">{{ stats.total_reviews }}</strong> IMDb reviews.
+  </p>
+
+  <!-- KPI Pills -->
+  <div class="stat-grid">
+    <div class="stat-pill">
+      <div class="value">{{ stats.total_movies }}</div>
+      <div class="label">Total Movies</div>
+    </div>
+    <div class="stat-pill">
+      <div class="value">{{ stats.hit_rate_pct }}%</div>
+      <div class="label">Overall Hit Rate</div>
+    </div>
+    <div class="stat-pill">
+      <div class="value">${{ stats.avg_budget_m }}M</div>
+      <div class="label">Avg Budget</div>
+    </div>
+    <div class="stat-pill">
+      <div class="value">{{ stats.avg_roi }}×</div>
+      <div class="label">Avg ROI</div>
+    </div>
+    <div class="stat-pill">
+      <div class="value">{{ stats.positive_reviews_pct }}%</div>
+      <div class="label">Positive Sentiment</div>
+    </div>
+    <div class="stat-pill">
+      <div class="value">{{ stats.top_genre }}</div>
+      <div class="label">Top Genre</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="section-header" style="margin-top:2.5rem">
+    <h2>VISUALISATIONS</h2>
+    <div class="line"></div>
+  </div>
+
+  <div class="charts-grid">
+
+    <div class="chart-card">
+      <h4>🎬 Hit Rate by Genre</h4>
+      <img class="chart-img" src="/static/img/{{ charts.genre_success }}" alt="Genre Success Rate"/>
+    </div>
+
+    <div class="chart-card">
+      <h4>💬 Review Sentiment Split (IMDb)</h4>
+      <img class="chart-img" src="/static/img/{{ charts.sentiment_pie }}" alt="Sentiment Pie"/>
+    </div>
+
+    <div class="chart-card wide">
+      <h4>💰 Production Budget vs Box Office Revenue (Log Scale)</h4>
+      <img class="chart-img" src="/static/img/{{ charts.budget_revenue }}" alt="Budget vs Revenue"/>
+    </div>
+
+    <div class="chart-card wide">
+      <h4>📈 Movie Hit Rate Trend by Year (1990–2024)</h4>
+      <img class="chart-img" src="/static/img/{{ charts.yearly_trend }}" alt="Yearly Trend"/>
+    </div>
+
+    <div class="chart-card">
+      <h4>⏱ Runtime Distribution: Hits vs Flops</h4>
+      <img class="chart-img" src="/static/img/{{ charts.runtime_dist }}" alt="Runtime Distribution"/>
+    </div>
+
+    <div class="chart-card">
+      <h4>⭐ Vote Average Distribution by Genre</h4>
+      <img class="chart-img" src="/static/img/{{ charts.vote_dist }}" alt="Vote Distribution"/>
+    </div>
+
+  </div>
+
+  <!-- Insights -->
+  <div class="section-header" style="margin-top:3rem">
+    <h2>KEY INSIGHTS</h2>
+    <div class="line"></div>
+  </div>
+
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); gap:1rem; margin-top:1rem">
+    <div class="card">
+      <p style="font-size:.8rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:.5rem">💡 Budget Insight</p>
+      <p style="font-size:.9rem">Higher budgets correlate with higher revenue, but ROI is often better for mid-budget films. Mega-budget films carry more risk.</p>
+    </div>
+    <div class="card">
+      <p style="font-size:.8rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:.5rem">💡 Genre Insight</p>
+      <p style="font-size:.9rem">Animation and Action genres show the highest hit rates. Documentary films have low absolute revenue but consistent audience approval.</p>
+    </div>
+    <div class="card">
+      <p style="font-size:.8rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:.5rem">💡 Runtime Insight</p>
+      <p style="font-size:.9rem">Hits cluster between 100–130 minutes. Films under 80 or over 160 minutes are statistically more likely to underperform at the box office.</p>
+    </div>
+    <div class="card">
+      <p style="font-size:.8rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:.5rem">💡 Sentiment Insight</p>
+      <p style="font-size:.9rem">{{ stats.positive_reviews_pct }}% of IMDb reviews are positive. Strong review sentiment is a leading indicator of box office longevity.</p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

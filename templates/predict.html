@@ -1,0 +1,349 @@
+{% extends "base.html" %}
+{% block title %}Predict Hit / Flop – CineMetrics AI{% endblock %}
+
+{% block extra_head %}
+<style>
+  .predict-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+  @media (max-width: 768px) { .predict-layout { grid-template-columns: 1fr; } }
+
+  .predict-form { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.8rem; }
+  .result-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.8rem; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  .auto-score-box {
+    display: flex; align-items: center; gap: .8rem;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: .65rem .9rem;
+  }
+  .auto-score-track { flex: 1; height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; }
+  .auto-score-fill  { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--red-dim), var(--red)); transition: width .5s cubic-bezier(.4,0,.2,1); }
+  .auto-tag { font-size: .65rem; font-family: var(--font-mono); background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: .1rem .45rem; color: var(--muted); letter-spacing: .5px; }
+
+  #result-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 300px; color: var(--muted); text-align: center; gap: .7rem; }
+  #result-content { display: none; }
+
+  .verdict-banner { text-align: center; padding: 1.5rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 2px solid; }
+  .verdict-hit  { border-color: var(--red);  background: rgba(229,9,20,.08); }
+  .verdict-flop { border-color: var(--blue); background: rgba(74,144,226,.08); }
+  .verdict-banner .verdict-text { font-family: var(--font-head); font-size: 2.5rem; letter-spacing: 3px; }
+  .verdict-banner .confidence { font-family: var(--font-mono); font-size: .85rem; color: var(--muted); margin-top: .3rem; }
+
+  .model-results-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .8rem; margin: 1.2rem 0; }
+  .model-result-box { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem; text-align: center; }
+  .model-result-box .mrname { font-size: .65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: .4rem; }
+  .model-result-box .mrval  { font-family: var(--font-head); font-size: 1.4rem; color: var(--red); }
+
+  .conf-bar-wrap { background: var(--surface2); border-radius: 999px; height: 8px; overflow: hidden; margin: .5rem 0; }
+  .conf-bar { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--red-dim), var(--red)); transition: width .6s cubic-bezier(.4,0,.2,1); width: 0%; }
+  .range-val { font-family: var(--font-mono); color: var(--red); font-size: .9rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="section-header">
+    <h1>HIT / FLOP PREDICTOR</h1>
+    <div class="line"></div>
+  </div>
+  <p style="color:var(--muted); font-size:.9rem; margin-bottom:2rem;">
+    Enter your movie's details. Our ensemble of Random Forest + Gradient Boosting will
+    predict whether it's likely to be a Hit or a Flop — with confidence scores.
+  </p>
+
+  <div class="predict-layout">
+
+    <!-- ─── Form ─────────────────────────────────────────────────────── -->
+    <div class="predict-form">
+      <h3 style="font-size:1rem; letter-spacing:1.5px; margin-bottom:1.3rem; color:var(--muted)">MOVIE DETAILS</h3>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Genre</label>
+          <select id="genre">
+            {% for g in genres %}<option value="{{ g }}">{{ g }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Release Year</label>
+          <input type="number" id="release_year" value="2024" min="1980" max="2030"/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Production Budget (USD)</label>
+        <input type="number" id="budget" value="50000000" step="1000000"/>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Runtime (minutes)</label>
+          <input type="number" id="runtime" value="115" min="60" max="240"/>
+        </div>
+        <div class="form-group">
+          <label>Expected IMDb Rating</label>
+          <input type="number" id="vote_average" value="7.0" step="0.1" min="1" max="10"/>
+        </div>
+      </div>
+
+      <!-- Director & Actor dropdowns — scores auto-fill below -->
+      <div class="form-row">
+        <div class="form-group">
+          <label>Director</label>
+          <select id="director" onchange="updateScores()">
+            {% for d in directors %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Lead Actor</label>
+          <select id="lead_actor" onchange="updateScores()">
+            {% for a in actors %}<option value="{{ a }}">{{ a }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <!-- Auto-filled scores — user never needs to guess these -->
+      <div class="form-row">
+        <div class="form-group">
+          <label style="display:flex; align-items:center; gap:.5rem;">
+            Director Popularity <span class="auto-tag">AUTO</span>
+          </label>
+          <div class="auto-score-box">
+            <div class="auto-score-track">
+              <div class="auto-score-fill" id="dir-bar" style="width:78%"></div>
+            </div>
+            <span id="dir_label" style="font-family:var(--font-mono);font-size:1rem;color:var(--red);min-width:24px;text-align:right;">78</span>
+            <span style="font-size:.7rem;color:var(--muted)">/100</span>
+          </div>
+          <input type="hidden" id="director_popularity" value="78"/>
+        </div>
+
+        <div class="form-group">
+          <label style="display:flex; align-items:center; gap:.5rem;">
+            Cast Popularity <span class="auto-tag">AUTO</span>
+          </label>
+          <div class="auto-score-box">
+            <div class="auto-score-track">
+              <div class="auto-score-fill" id="cast-bar" style="width:72%"></div>
+            </div>
+            <span id="cast_label" style="font-family:var(--font-mono);font-size:1rem;color:var(--red);min-width:24px;text-align:right;">72</span>
+            <span style="font-size:.7rem;color:var(--muted)">/100</span>
+          </div>
+          <input type="hidden" id="cast_popularity" value="72"/>
+        </div>
+      </div>
+
+      <!-- Talent info card -->
+      <div id="talent-card" style="background:var(--surface2); border:1px solid var(--border);
+           border-radius:var(--radius); padding:.9rem 1rem; font-size:.78rem;
+           color:var(--muted); line-height:1.8; margin-bottom:1rem;">
+        <span id="talent-detail">Select a director and actor above — their popularity scores will be filled in automatically based on real-world box office track record and global recognition.</span>
+      </div>
+
+      <button class="btn btn-primary"
+              style="width:100%; justify-content:center; font-size:1rem; padding:.85rem"
+              onclick="runPredict()">
+        <span id="btn-text">🎯 Predict Now</span>
+        <div id="loader"></div>
+      </button>
+    </div>
+
+    <!-- ─── Result Panel ──────────────────────────────────────────────── -->
+    <div class="result-panel">
+      <h3 style="font-size:1rem; letter-spacing:1.5px; margin-bottom:1.3rem; color:var(--muted)">PREDICTION RESULTS</h3>
+
+      <div id="result-placeholder">
+        <span style="font-size:3rem">🎬</span>
+        <p>Fill in the form and click<br><strong>Predict Now</strong> to see results.</p>
+      </div>
+
+      <div id="result-content">
+        <div id="verdict-banner" class="verdict-banner verdict-hit">
+          <div class="verdict-text" id="verdict-text">HIT</div>
+          <div class="confidence" id="confidence-text">Ensemble confidence: —</div>
+        </div>
+
+        <div class="model-results-row">
+          <div class="model-result-box">
+            <div class="mrname">Random Forest</div>
+            <div class="mrval" id="rf-pred">—</div>
+            <div style="font-size:.75rem; color:var(--muted)" id="rf-prob">—</div>
+          </div>
+          <div class="model-result-box">
+            <div class="mrname">Gradient Boost</div>
+            <div class="mrval" id="gb-pred">—</div>
+            <div style="font-size:.75rem; color:var(--muted)" id="gb-prob">—</div>
+          </div>
+          <div class="model-result-box">
+            <div class="mrname">Predicted ROI</div>
+            <div class="mrval" id="lr-roi">—</div>
+            <div style="font-size:.75rem; color:var(--muted)">×</div>
+          </div>
+        </div>
+
+        <div style="margin-top:1.2rem">
+          <div style="display:flex; justify-content:space-between; margin-bottom:.3rem">
+            <span style="font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px">Hit Probability</span>
+            <span class="range-val" id="conf-pct">—</span>
+          </div>
+          <div class="conf-bar-wrap">
+            <div class="conf-bar" id="conf-bar"></div>
+          </div>
+        </div>
+
+        <div id="result-detail"
+             style="margin-top:1.5rem; font-size:.82rem; color:var(--muted); line-height:1.7;
+                    background:var(--surface2); border-radius:var(--radius); padding:1rem;
+                    border:1px solid var(--border)">
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Real-world popularity scores ───────────────────────────────────────────
+// Based on: global box office history, Oscar wins/noms, franchise impact,
+// critical acclaim, and audience recognition. Scores are fixed reference
+// values — the user never needs to guess these.
+const DIRECTOR_SCORES = {
+  "Christopher Nolan":  95,  // Dark Knight trilogy, Inception, Oppenheimer — $5B+ career gross
+  "Steven Spielberg":   97,  // Most commercially successful director of all time
+  "Martin Scorsese":    90,  // Goodfellas, The Departed — 1 Oscar, 9 nominations
+  "Quentin Tarantino":  85,  // Pulp Fiction, Kill Bill — 2 Oscars, cult global following
+  "James Cameron":      96,  // Titanic + Avatar = two highest-grossing films ever
+  "Ridley Scott":       82,  // Gladiator, Alien, Blade Runner — prolific 40-yr career
+  "David Fincher":      84,  // Fight Club, Se7en, Gone Girl — critically revered
+  "Denis Villeneuve":   88,  // Dune, Arrival, Blade Runner 2049 — modern master
+  "Jordan Peele":       80,  // Get Out ($255M on $4.5M budget), Us, Nope
+  "Greta Gerwig":       79,  // Barbie ($1.44B worldwide), Lady Bird, Little Women
+};
+
+const ACTOR_SCORES = {
+  "Leonardo DiCaprio":  96,  // Titanic, Inception, Wolf of Wall Street — 1 Oscar, 6 noms
+  "Tom Hanks":          94,  // Forrest Gump, Cast Away — 2 Oscars, universally beloved
+  "Meryl Streep":       91,  // 3 Oscars, 21 nominations — most nominated actor ever
+  "Scarlett Johansson": 88,  // MCU Black Widow, $14.3B career box office
+  "Robert Downey Jr.":  95,  // Iron Man — saved MCU, highest-paid actor multiple years
+  "Cate Blanchett":     87,  // 2 Oscars, Tár, Thor Ragnarok, LOTR
+  "Denzel Washington":  90,  // Training Day, Man on Fire — 2 Oscars, 10 nominations
+  "Jennifer Lawrence":  83,  // Hunger Games franchise, youngest Best Actress Oscar winner
+  "Brad Pitt":          92,  // Fight Club, Se7en, Ocean's — 1 Oscar, global icon
+  "Natalie Portman":    85,  // Black Swan Oscar, Thor franchise, Star Wars
+};
+
+function tier(score) {
+  if (score >= 93) return '🌟 Global Icon';
+  if (score >= 87) return '⭐ A-List';
+  if (score >= 80) return '✨ Top-Tier';
+  return '🎬 Established';
+}
+
+function updateScores() {
+  const director = document.getElementById('director').value;
+  const actor    = document.getElementById('lead_actor').value;
+
+  const dScore = DIRECTOR_SCORES[director] ?? 65;
+  const aScore = ACTOR_SCORES[actor]       ?? 65;
+
+  // Update hidden fields (sent to API)
+  document.getElementById('director_popularity').value = dScore;
+  document.getElementById('cast_popularity').value     = aScore;
+
+  // Update visual bars
+  document.getElementById('dir_label').textContent  = dScore;
+  document.getElementById('cast_label').textContent = aScore;
+  document.getElementById('dir-bar').style.width    = dScore + '%';
+  document.getElementById('cast-bar').style.width   = aScore + '%';
+
+  // Update talent card
+  document.getElementById('talent-detail').innerHTML = `
+    <strong style="color:var(--text)">${director}</strong>
+    <span style="color:var(--red); font-family:var(--font-mono); font-size:.8rem;"> ${dScore}/100</span>
+    &nbsp;·&nbsp; ${tier(dScore)}<br>
+    <strong style="color:var(--text)">${actor}</strong>
+    <span style="color:var(--red); font-family:var(--font-mono); font-size:.8rem;"> ${aScore}/100</span>
+    &nbsp;·&nbsp; ${tier(aScore)}<br>
+    <span style="font-size:.72rem;">Scores are based on box office history, awards record & global reach. No manual input needed.</span>
+  `;
+}
+
+// Fire on page load so default selection shows correctly
+updateScores();
+
+// ── Prediction call ────────────────────────────────────────────────────────
+async function runPredict() {
+  const btn  = document.getElementById('btn-text');
+  const spin = document.getElementById('loader');
+  btn.textContent = 'Analysing…';
+  spin.style.display = 'block';
+
+  const payload = {
+    budget:              parseFloat(document.getElementById('budget').value),
+    runtime:             parseFloat(document.getElementById('runtime').value),
+    vote_average:        parseFloat(document.getElementById('vote_average').value),
+    cast_popularity:     parseFloat(document.getElementById('cast_popularity').value),
+    director_popularity: parseFloat(document.getElementById('director_popularity').value),
+    genre:               document.getElementById('genre').value,
+    director:            document.getElementById('director').value,
+    lead_actor:          document.getElementById('lead_actor').value,
+    release_year:        parseInt(document.getElementById('release_year').value),
+  };
+
+  try {
+    const res  = await fetch('/api/predict', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.status !== 'ok') throw new Error(data.message);
+
+    document.getElementById('result-placeholder').style.display = 'none';
+    document.getElementById('result-content').style.display     = 'block';
+
+    const isHit  = data.ensemble.verdict.includes('HIT');
+    const banner = document.getElementById('verdict-banner');
+    banner.className = 'verdict-banner ' + (isHit ? 'verdict-hit' : 'verdict-flop');
+
+    document.getElementById('verdict-text').textContent    = isHit ? '🎉 HIT' : '💔 FLOP';
+    document.getElementById('confidence-text').textContent = `Ensemble confidence: ${data.ensemble.confidence}%`;
+    document.getElementById('rf-pred').textContent         = data.random_forest.prediction;
+    document.getElementById('rf-prob').textContent         = `${data.random_forest.hit_probability}% hit prob`;
+    document.getElementById('gb-pred').textContent         = data.gradient_boosting.prediction;
+    document.getElementById('gb-prob').textContent         = `${data.gradient_boosting.hit_probability}% hit prob`;
+    document.getElementById('lr-roi').textContent          = data.linear_regression.predicted_roi.toFixed(1);
+
+    const pct = data.ensemble.confidence;
+    document.getElementById('conf-pct').textContent = pct + '%';
+    setTimeout(() => { document.getElementById('conf-bar').style.width = pct + '%'; }, 100);
+
+    const budgetM = (payload.budget / 1_000_000).toFixed(0);
+    document.getElementById('result-detail').innerHTML = `
+      <strong style="color:var(--text)">Summary</strong><br><br>
+      A <strong>${payload.genre}</strong> film with a <strong>$${budgetM}M</strong> budget,
+      <strong>${payload.runtime} min</strong> runtime and an expected rating of
+      <strong>${payload.vote_average}/10</strong> — directed by
+      <strong>${payload.director}</strong> and starring <strong>${payload.lead_actor}</strong> —
+      is predicted to be a
+      <strong style="color:${isHit ? 'var(--red)' : 'var(--blue)'}">${isHit ? 'HIT' : 'FLOP'}</strong>
+      with <strong>${pct}%</strong> ensemble confidence.<br><br>
+      Predicted ROI: <strong style="color:var(--gold)">${data.linear_regression.predicted_roi.toFixed(2)}×</strong>
+      revenue-to-budget ratio.
+    `;
+
+  } catch(err) {
+    alert('Prediction error: ' + err.message);
+  } finally {
+    btn.textContent = '🎯 Predict Now';
+    spin.style.display = 'none';
+  }
+}
+</script>
+{% endblock %}

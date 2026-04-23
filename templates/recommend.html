@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+{% block title %}Movie Recommender – CineMetrics AI{% endblock %}
+
+{% block extra_head %}
+<style>
+  .rec-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+  @media (max-width:900px) { .rec-layout { grid-template-columns: 1fr; } }
+
+  .rec-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.6rem;
+    position: sticky; top: 80px;
+  }
+
+  .tab-switch {
+    display: flex; gap: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden; margin-bottom: 1.3rem;
+  }
+  .tab-btn {
+    flex: 1; padding: .55rem;
+    background: transparent;
+    border: none; color: var(--muted);
+    font-family: var(--font-body);
+    font-size: .75rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1px;
+    cursor: pointer; transition: .2s;
+  }
+  .tab-btn.active { background: var(--red); color: #fff; }
+
+  /* Results */
+  .results-panel {
+    min-height: 400px;
+  }
+  .mode-label {
+    font-family: var(--font-mono);
+    font-size: .72rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 1rem;
+  }
+
+  .rec-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+  }
+
+  .rec-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.2rem;
+    transition: border-color .2s, transform .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .rec-card::before {
+    content: "";
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--red), transparent);
+    opacity: 0; transition: opacity .2s;
+  }
+  .rec-card:hover { border-color: var(--red-dim); transform: translateY(-2px); }
+  .rec-card:hover::before { opacity: 1; }
+
+  .rec-rank {
+    font-family: var(--font-head);
+    font-size: 2rem; color: var(--border);
+    float: right; line-height: 1;
+  }
+  .rec-title {
+    font-family: var(--font-head);
+    font-size: 1.1rem; letter-spacing: 1px;
+    margin-bottom: .5rem; color: var(--text);
+  }
+  .rec-meta {
+    font-size: .78rem; color: var(--muted);
+    margin-bottom: .7rem; line-height: 1.7;
+  }
+  .rec-meta strong { color: var(--text); }
+  .rec-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: .8rem; padding-top: .8rem;
+    border-top: 1px solid var(--border);
+    font-size: .75rem;
+  }
+
+  .sim-score {
+    font-family: var(--font-mono);
+    font-size: .7rem; color: var(--gold);
+  }
+
+  /* Empty state */
+  .empty-state {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    min-height: 350px;
+    color: var(--muted); text-align: center; gap: .7rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="section-header">
+    <h1>RECOMMENDATION ENGINE</h1>
+    <div class="line"></div>
+  </div>
+  <p style="color:var(--muted); font-size:.9rem; margin-bottom:2rem;">
+    Content-based TF-IDF recommender. Find movies similar to a title you love, or
+    discover the best films in any genre by minimum rating.
+  </p>
+
+  <div class="rec-layout">
+
+    <!-- ─── Controls ─────────────────────────────────────────────────── -->
+    <div class="rec-form">
+      <h3 style="font-size:.9rem; letter-spacing:1.5px; color:var(--muted); margin-bottom:1rem">FIND MOVIES</h3>
+
+      <!-- Mode toggle -->
+      <div class="tab-switch">
+        <button class="tab-btn active" id="tab-genre" onclick="setMode('genre')">By Genre</button>
+        <button class="tab-btn" id="tab-title" onclick="setMode('title')">By Title</button>
+      </div>
+
+      <!-- Genre mode -->
+      <div id="panel-genre">
+        <div class="form-group">
+          <label>Genre</label>
+          <select id="sel-genre">
+            {% for g in genres %}<option value="{{ g }}">{{ g }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Minimum IMDb Rating</label>
+          <input type="range" id="min-rating" min="1" max="10" step="0.5" value="6.5"
+                 oninput="document.getElementById('rating-lbl').textContent=this.value"
+                 style="width:100%; accent-color:var(--red); margin-bottom:.3rem"/>
+          <span style="font-family:var(--font-mono); font-size:.85rem; color:var(--red)" id="rating-lbl">6.5</span>
+        </div>
+      </div>
+
+      <!-- Title mode -->
+      <div id="panel-title" style="display:none">
+        <div class="form-group">
+          <label>Movie Title</label>
+          <select id="sel-title">
+            {% for t in titles %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Results Count</label>
+        <select id="top-n">
+          <option value="6">6 movies</option>
+          <option value="8" selected>8 movies</option>
+          <option value="12">12 movies</option>
+        </select>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%; justify-content:center; padding:.8rem; font-size:.95rem"
+              onclick="runRecommend()">
+        <span id="rec-btn-text">🎬 Get Recommendations</span>
+        <div id="rec-loader" style="display:none;width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;"></div>
+      </button>
+
+      <!-- How it works -->
+      <div style="margin-top:1.5rem; padding-top:1.2rem; border-top:1px solid var(--border)">
+        <p style="font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:.6rem">HOW IT WORKS</p>
+        <p style="font-size:.78rem; color:var(--muted); line-height:1.65;">
+          Uses <strong style="color:var(--text)">TF-IDF vectorisation</strong> on genre, director,
+          and cast metadata. Ranks by <strong style="color:var(--text)">cosine similarity</strong>
+          blended with a quality score (vote average + ROI).
+        </p>
+      </div>
+    </div>
+
+    <!-- ─── Results ───────────────────────────────────────────────────── -->
+    <div class="results-panel">
+      <div id="rec-mode-label" class="mode-label">← Select preferences and click Get Recommendations</div>
+
+      <div id="rec-empty" class="empty-state">
+        <span style="font-size:3.5rem">🎞️</span>
+        <p style="font-size:1rem">Your recommendations will appear here.</p>
+        <p style="font-size:.85rem">Filter by genre or find similar movies by title.</p>
+      </div>
+
+      <div id="rec-results" class="rec-grid" style="display:none"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let currentMode = 'genre';
+
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('panel-genre').style.display = mode === 'genre' ? 'block' : 'none';
+  document.getElementById('panel-title').style.display = mode === 'title' ? 'block' : 'none';
+  document.getElementById('tab-genre').classList.toggle('active', mode === 'genre');
+  document.getElementById('tab-title').classList.toggle('active', mode === 'title');
+}
+
+async function runRecommend() {
+  const btnText = document.getElementById('rec-btn-text');
+  const loader  = document.getElementById('rec-loader');
+  btnText.textContent = 'Loading…';
+  loader.style.display = 'block';
+
+  let url;
+  const topN = document.getElementById('top-n').value;
+  if (currentMode === 'genre') {
+    const genre  = document.getElementById('sel-genre').value;
+    const rating = document.getElementById('min-rating').value;
+    url = `/api/recommend?genre=${encodeURIComponent(genre)}&min_rating=${rating}&top_n=${topN}`;
+  } else {
+    const title = document.getElementById('sel-title').value;
+    url = `/api/recommend?title=${encodeURIComponent(title)}&top_n=${topN}`;
+  }
+
+  try {
+    const res  = await fetch(url);
+    const data = await res.json();
+    if (data.status !== 'ok') throw new Error(data.message);
+
+    document.getElementById('rec-mode-label').textContent = `📋  ${data.mode}  —  ${data.count} results`;
+    document.getElementById('rec-empty').style.display   = 'none';
+    document.getElementById('rec-results').style.display = 'grid';
+
+    const container = document.getElementById('rec-results');
+    container.innerHTML = data.results.map(m => `
+      <div class="rec-card">
+        <span class="rec-rank">#${m.rank}</span>
+        <div class="rec-title">${m.title}</div>
+        <div class="rec-meta">
+          <strong>Genre:</strong> ${m.genre}<br>
+          <strong>Director:</strong> ${m.director}<br>
+          <strong>Star:</strong> ${m.lead_actor}<br>
+          <strong>Year:</strong> ${m.release_year}
+        </div>
+        <div class="rec-footer">
+          <span class="${m.success.includes('Hit') ? 'badge badge-hit' : 'badge badge-flop'}">${m.success}</span>
+          <span>⭐ ${m.vote_average}</span>
+          <span class="sim-score">Score: ${m.similarity_score}</span>
+        </div>
+      </div>
+    `).join('');
+
+  } catch(err) {
+    alert('Error: ' + err.message);
+  } finally {
+    btnText.textContent = '🎬 Get Recommendations';
+    loader.style.display = 'none';
+  }
+}
+</script>
+{% endblock %}

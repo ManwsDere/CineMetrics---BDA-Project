@@ -1,0 +1,108 @@
+{
+  "linear_regression": {
+    "name": "Linear Regression",
+    "type": "regression",
+    "rmse": 1.2908,
+    "r2": 0.0006,
+    "chart": "lr_actual_vs_pred.png"
+  },
+  "random_forest": {
+    "name": "Random Forest",
+    "type": "classification",
+    "accuracy": 89.6,
+    "cv_mean": 88.0,
+    "cv_std": 0.38,
+    "roc_auc": 0.9564,
+    "f1_hit": 0.7886,
+    "f1_flop": 0.931,
+    "precision_hit": 0.7791,
+    "recall_hit": 0.7984,
+    "report_dict": {
+      "Flop": {
+        "precision": 0.9347536617842876,
+        "recall": 0.9273447820343461,
+        "f1-score": 0.9310344827586207,
+        "support": 757.0
+      },
+      "Hit": {
+        "precision": 0.7791164658634538,
+        "recall": 0.7983539094650206,
+        "f1-score": 0.7886178861788617,
+        "support": 243.0
+      },
+      "accuracy": 0.896,
+      "macro avg": {
+        "precision": 0.8569350638238707,
+        "recall": 0.8628493457496833,
+        "f1-score": 0.8598261844687412,
+        "support": 1000.0
+      },
+      "weighted avg": {
+        "precision": 0.8969338231755251,
+        "recall": 0.896,
+        "f1-score": 0.8964272497897392,
+        "support": 1000.0
+      }
+    },
+    "charts": {
+      "confusion_matrix": "rf_confusion.png",
+      "feature_importance": "rf_feature_importance.png",
+      "roc_curve": "rf_roc.png"
+    }
+  },
+  "gradient_boosting": {
+    "name": "Gradient Boosting",
+    "type": "classification",
+    "accuracy": 90.0,
+    "cv_mean": 88.32,
+    "cv_std": 0.47,
+    "roc_auc": 0.9544,
+    "f1_hit": 0.8,
+    "f1_flop": 0.9333,
+    "precision_hit": 0.7782,
+    "recall_hit": 0.823,
+    "report_dict": {
+      "Flop": {
+        "precision": 0.9421265141318977,
+        "recall": 0.9247027741083224,
+        "f1-score": 0.9333333333333333,
+        "support": 757.0
+      },
+      "Hit": {
+        "precision": 0.7782101167315175,
+        "recall": 0.823045267489712,
+        "f1-score": 0.8,
+        "support": 243.0
+      },
+      "accuracy": 0.9,
+      "macro avg": {
+        "precision": 0.8601683154317077,
+        "recall": 0.8738740207990172,
+        "f1-score": 0.8666666666666667,
+        "support": 1000.0
+      },
+      "weighted avg": {
+        "precision": 0.9022948295636053,
+        "recall": 0.9,
+        "f1-score": 0.9009333333333333,
+        "support": 1000.0
+      }
+    },
+    "charts": {
+      "confusion_matrix": "gb_confusion.png",
+      "roc_curve": "gb_roc.png",
+      "model_comparison": "model_comparison.png"
+    }
+  },
+  "feature_names": [
+    "log_budget",
+    "runtime",
+    "vote_average",
+    "cast_popularity",
+    "director_popularity",
+    "genre_enc",
+    "director_enc",
+    "lead_actor_enc",
+    "release_year"
+  ]
+}

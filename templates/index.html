@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+{% block title %}CineMetrics AI – Movie Analytics Platform{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── Hero ───────────────────────────────────────────────────── */
+  .hero {
+    position: relative;
+    min-height: calc(100vh - 60px);
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: flex-start;
+    padding: 4rem 3rem;
+    overflow: hidden;
+  }
+
+  /* Animated film-strip background */
+  .hero::before {
+    content: "";
+    position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0px, transparent 58px,
+        rgba(229,9,20,.03) 58px, rgba(229,9,20,.03) 60px
+      ),
+      repeating-linear-gradient(
+        0deg,
+        transparent 0px, transparent 58px,
+        rgba(229,9,20,.03) 58px, rgba(229,9,20,.03) 60px
+      );
+    pointer-events: none;
+  }
+
+  /* Red glow orb */
+  .hero::after {
+    content: "";
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(229,9,20,.12) 0%, transparent 70%);
+    top: -100px; right: -100px;
+    pointer-events: none;
+  }
+
+  .hero-eyebrow {
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    color: var(--red);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 1.2rem;
+    animation: fadeUp .6s ease both;
+  }
+
+  .hero h1 {
+    font-size: clamp(3rem, 8vw, 6rem);
+    line-height: 1;
+    letter-spacing: 3px;
+    max-width: 700px;
+    animation: fadeUp .7s ease .1s both;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--red);
+    -webkit-text-stroke: 0px;
+  }
+
+  .hero-sub {
+    max-width: 540px;
+    color: var(--muted);
+    font-size: 1rem;
+    margin: 1.4rem 0 2.2rem;
+    line-height: 1.7;
+    animation: fadeUp .7s ease .2s both;
+  }
+
+  .hero-cta {
+    display: flex; gap: 1rem; flex-wrap: wrap;
+    animation: fadeUp .7s ease .3s both;
+  }
+
+  /* Tech stack badges */
+  .tech-row {
+    display: flex; gap: .6rem; flex-wrap: wrap;
+    margin-top: 3rem;
+    animation: fadeUp .7s ease .4s both;
+  }
+  .tech-tag {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: .3rem .7rem;
+    font-family: var(--font-mono);
+    font-size: .7rem;
+    color: var(--muted);
+    letter-spacing: .5px;
+  }
+  .tech-tag:hover { border-color: var(--red); color: var(--red); transition: .2s; }
+
+  /* ── Features section ───────────────────────────────────────── */
+  .features {
+    max-width: 1200px; margin: 0 auto;
+    padding: 4rem 3rem;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.2rem;
+    margin-top: 2.5rem;
+  }
+
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.8rem 1.5rem;
+    transition: border-color .2s, transform .2s;
+    cursor: default;
+  }
+  .feature-card:hover {
+    border-color: var(--red);
+    transform: translateY(-3px);
+  }
+
+  .feature-icon {
+    font-size: 2rem; margin-bottom: .9rem;
+    display: block;
+  }
+
+  .feature-card h3 {
+    font-size: 1.1rem;
+    margin-bottom: .6rem;
+    letter-spacing: 1.5px;
+  }
+
+  .feature-card p { font-size: .85rem; color: var(--muted); line-height: 1.65; }
+
+  /* ── Stat ticker ────────────────────────────────────────────── */
+  .stat-ticker {
+    max-width: 1200px; margin: 0 auto;
+    padding: 0 3rem 4rem;
+  }
+  .ticker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .ticker-item {
+    background: var(--surface);
+    padding: 1.8rem 1.5rem;
+    text-align: center;
+  }
+  .ticker-item .val {
+    font-family: var(--font-head);
+    font-size: 2.4rem;
+    color: var(--red);
+    letter-spacing: 1px;
+    display: block;
+  }
+  .ticker-item .lbl {
+    font-size: .7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero ─────────────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-eyebrow">// Big Data · Machine Learning · Movie Intelligence</div>
+
+  <h1>PREDICT THE<br><em>NEXT HIT.</em><br>SKIP THE FLOP.</h1>
+
+  <p class="hero-sub">
+    ML-powered analytics platform that decodes what makes movies succeed —
+    using IMDb reviews, TMDB metadata, and three trained prediction models.
+  </p>
+
+  <div class="hero-cta">
+    <a href="/dashboard" class="btn btn-primary">📊 View Analytics</a>
+    <a href="/predict"   class="btn btn-outline">🎯 Predict a Movie</a>
+    <a href="/recommend" class="btn btn-outline">🎬 Get Recommendations</a>
+  </div>
+
+  <div class="tech-row">
+    <span class="tech-tag">Python 3.11</span>
+    <span class="tech-tag">Flask</span>
+    <span class="tech-tag">scikit-learn</span>
+    <span class="tech-tag">Pandas</span>
+    <span class="tech-tag">IMDb Dataset</span>
+    <span class="tech-tag">TMDB Dataset</span>
+    <span class="tech-tag">Random Forest</span>
+    <span class="tech-tag">Gradient Boosting</span>
+    <span class="tech-tag">TF-IDF Recommender</span>
+  </div>
+</section>
+
+<!-- ── Stats Ticker ──────────────────────────────────────────────────── -->
+<section class="stat-ticker">
+  <div class="ticker-grid">
+    <div class="ticker-item">
+      <span class="val">{{ stats.total_movies | default('5,000') }}</span>
+      <span class="lbl">Movies Analysed</span>
+    </div>
+    <div class="ticker-item">
+      <span class="val">{{ stats.total_reviews | default('5,000') }}</span>
+      <span class="lbl">IMDb Reviews</span>
+    </div>
+    <div class="ticker-item">
+      <span class="val">{{ stats.hit_rate_pct }}%</span>
+      <span class="lbl">Dataset Hit Rate</span>
+    </div>
+    <div class="ticker-item">
+      <span class="val">${{ stats.avg_budget_m }}M</span>
+      <span class="lbl">Avg. Budget</span>
+    </div>
+    <div class="ticker-item">
+      <span class="val">{{ stats.avg_roi }}×</span>
+      <span class="lbl">Avg. ROI</span>
+    </div>
+    <div class="ticker-item">
+      <span class="val">{{ stats.positive_reviews_pct }}%</span>
+      <span class="lbl">Positive Reviews</span>
+    </div>
+    <div class="ticker-item">
+      <span class="val">3</span>
+      <span class="lbl">ML Models</span>
+    </div>
+    <div class="ticker-item">
+      <span class="val">{{ stats.top_genre }}</span>
+      <span class="lbl">Top Genre</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── Features ──────────────────────────────────────────────────────── -->
+<section class="features">
+  <div class="section-header">
+    <h2>PLATFORM MODULES</h2>
+    <div class="line"></div>
+  </div>
+
+  <div class="features-grid">
+
+    <div class="feature-card">
+      <span class="feature-icon">📊</span>
+      <h3>EXPLORATORY ANALYTICS</h3>
+      <p>6 interactive charts: genre hit-rates, budget vs revenue scatter,
+         yearly trends, runtime distributions, vote averages, and IMDb
+         sentiment split.</p>
+      <br>
+      <a href="/dashboard" class="btn btn-outline" style="font-size:.75rem;padding:.4rem 1rem">View Dashboard →</a>
+    </div>
+
+    <div class="feature-card">
+      <span class="feature-icon">🤖</span>
+      <h3>ML MODEL REPORTS</h3>
+      <p>Three trained models — Linear Regression, Random Forest, and
+         Gradient Boosting — with accuracy metrics, ROC curves, confusion
+         matrices, and feature importances.</p>
+      <br>
+      <a href="/models" class="btn btn-outline" style="font-size:.75rem;padding:.4rem 1rem">See Results →</a>
+    </div>
+
+    <div class="feature-card">
+      <span class="feature-icon">🎯</span>
+      <h3>HIT / FLOP PREDICTOR</h3>
+      <p>Input your movie's budget, genre, cast, runtime, and rating — get
+         instant ensemble predictions from both classifiers with a confidence
+         score and predicted ROI.</p>
+      <br>
+      <a href="/predict" class="btn btn-outline" style="font-size:.75rem;padding:.4rem 1rem">Try Predictor →</a>
+    </div>
+
+    <div class="feature-card">
+      <span class="feature-icon">🎬</span>
+      <h3>RECOMMENDATION ENGINE</h3>
+      <p>TF-IDF content-based recommender. Find similar movies by title or
+         filter by genre + minimum rating. Ranked by cosine similarity
+         blended with quality score.</p>
+      <br>
+      <a href="/recommend" class="btn btn-outline" style="font-size:.75rem;padding:.4rem 1rem">Get Recs →</a>
+    </div>
+
+    <div class="feature-card">
+      <span class="feature-icon">📈</span>
+      <h3>TREND ANALYSIS</h3>
+      <p>Visualise how movie success rates and viewer preferences have evolved
+         from 1990–2024 across genres, budgets, and audience sentiment.</p>
+      <br>
+      <a href="/dashboard" class="btn btn-outline" style="font-size:.75rem;padding:.4rem 1rem">Explore Trends →</a>
+    </div>
+
+    <div class="feature-card">
+      <span class="feature-icon">🔬</span>
+      <h3>DATA PIPELINE</h3>
+      <p>End-to-end pipeline: data ingestion → cleaning → EDA → feature
+         engineering → model training → evaluation → serving. All with clean,
+         commented Python.</p>
+      <br>
+      <a href="/models" class="btn btn-outline" style="font-size:.75rem;padding:.4rem 1rem">View Pipeline →</a>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}

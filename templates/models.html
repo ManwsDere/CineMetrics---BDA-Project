@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+{% block title %}ML Models – CineMetrics AI{% endblock %}
+
+{% block extra_head %}
+<style>
+  .model-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 2.5rem;
+    overflow: hidden;
+  }
+  .model-header {
+    padding: 1.2rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .model-header h2 { font-size: 1.3rem; }
+  .model-body { padding: 1.5rem; }
+
+  .metrics-row {
+    display: flex; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.5rem;
+  }
+  .metric-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .9rem 1.2rem;
+    min-width: 120px; text-align: center;
+  }
+  .metric-box .mval {
+    font-family: var(--font-head);
+    font-size: 1.8rem;
+    color: var(--red);
+    letter-spacing: 1px;
+  }
+  .metric-box .mlbl {
+    font-size: .65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .charts-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .charts-row img {
+    width: 100%; border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+
+  .model-badge {
+    font-family: var(--font-mono);
+    font-size: .65rem;
+    padding: .3rem .7rem;
+    border-radius: 4px;
+    border: 1px solid;
+    letter-spacing: .5px;
+  }
+  .badge-clf { border-color: var(--red); color: var(--red); background: rgba(229,9,20,.08); }
+  .badge-reg { border-color: var(--gold); color: var(--gold); background: rgba(245,166,35,.08); }
+
+  .report-table th { background: var(--surface2); }
+  .val-high { color: var(--red); font-weight: 600; }
+
+  .pipeline-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0; background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    margin: 1.5rem 0;
+  }
+  .pipeline-step {
+    background: var(--surface);
+    padding: 1rem .8rem;
+    text-align: center;
+    position: relative;
+  }
+  .pipeline-step .ps-num {
+    font-family: var(--font-head);
+    font-size: 1.5rem;
+    color: var(--red);
+    display: block;
+  }
+  .pipeline-step .ps-lbl {
+    font-size: .7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: .2rem;
+    display: block;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="section-header">
+    <h1>ML MODEL REPORTS</h1>
+    <div class="line"></div>
+  </div>
+  <p style="color:var(--muted); font-size:.9rem; margin-bottom:2rem;">
+    Three models trained on TMDB movie metadata. Features: log_budget, runtime,
+    vote_average, cast_popularity, director_popularity, genre, director, lead_actor, release_year.
+  </p>
+
+  <!-- ML Pipeline Visualisation -->
+  <div class="section-header">
+    <h2>PIPELINE</h2><div class="line"></div>
+  </div>
+  <div class="pipeline-steps">
+    <div class="pipeline-step"><span class="ps-num">01</span><span class="ps-lbl">Data Ingestion</span></div>
+    <div class="pipeline-step"><span class="ps-num">02</span><span class="ps-lbl">EDA & Cleaning</span></div>
+    <div class="pipeline-step"><span class="ps-num">03</span><span class="ps-lbl">Feature Engineering</span></div>
+    <div class="pipeline-step"><span class="ps-num">04</span><span class="ps-lbl">Train / Test Split</span></div>
+    <div class="pipeline-step"><span class="ps-num">05</span><span class="ps-lbl">Model Training</span></div>
+    <div class="pipeline-step"><span class="ps-num">06</span><span class="ps-lbl">Evaluation</span></div>
+    <div class="pipeline-step"><span class="ps-num">07</span><span class="ps-lbl">Deployment</span></div>
+  </div>
+
+  <!-- ─── Random Forest ─────────────────────────────────────────────── -->
+  <div class="model-block">
+    <div class="model-header">
+      <span style="font-size:1.6rem">🌲</span>
+      <h2>RANDOM FOREST CLASSIFIER</h2>
+      <span class="model-badge badge-clf">CLASSIFICATION</span>
+    </div>
+    <div class="model-body">
+      <p style="color:var(--muted); font-size:.85rem; margin-bottom:1.2rem;">
+        150 decision trees. Ensemble majority-vote. Hit / Flop binary classification.
+        5-fold cross-validation. Best model for this dataset.
+      </p>
+
+      <div class="metrics-row">
+        <div class="metric-box">
+          <div class="mval">{{ rf.accuracy }}%</div>
+          <div class="mlbl">Test Accuracy</div>
+        </div>
+        <div class="metric-box">
+          <div class="mval">{{ rf.cv_mean }}%</div>
+          <div class="mlbl">CV Mean (5-fold)</div>
+        </div>
+        <div class="metric-box">
+          <div class="mval">{{ rf.roc_auc }}</div>
+          <div class="mlbl">ROC AUC</div>
+        </div>
+        <div class="metric-box">
+          <div class="mval">{{ rf.f1_hit }}</div>
+          <div class="mlbl">F1 – Hits</div>
+        </div>
+        <div class="metric-box">
+          <div class="mval">{{ rf.precision_hit }}</div>
+          <div class="mlbl">Precision – Hit</div>
+        </div>
+        <div class="metric-box">
+          <div class="mval">{{ rf.recall_hit }}</div>
+          <div class="mlbl">Recall – Hit</div>
+        </div>
+      </div>
+
+      <!-- Classification Report Table -->
+      <table class="report-table" style="margin-bottom:1.5rem">
+        <thead>
+          <tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>Support</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge badge-flop">Flop</span></td>
+            <td>{{ (rf.report_dict.Flop.precision * 100) | round(1) }}%</td>
+            <td>{{ (rf.report_dict.Flop.recall * 100) | round(1) }}%</td>
+            <td class="val-high">{{ (rf.report_dict.Flop['f1-score'] * 100) | round(1) }}%</td>
+            <td>{{ rf.report_dict.Flop.support | int }}</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-hit">Hit</span></td>
+            <td>{{ (rf.report_dict.Hit.precision * 100) | round(1) }}%</td>
+            <td>{{ (rf.report_dict.Hit.recall * 100) | round(1) }}%</td>
+            <td class="val-high">{{ (rf.report_dict.Hit['f1-score'] * 100) | round(1) }}%</td>
+            <td>{{ rf.report_dict.Hit.support | int }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="charts-row">
+        <div>
+          <p style="font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:.4rem">Confusion Matrix</p>
+          <img src="/static/img/{{ rf.charts.confusion_matrix }}" alt="RF Confusion Matrix"/>
+        </div>
+        <div>
+          <p style="font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:.4rem">Feature Importance</p>
+          <img src="/static/img/{{ rf.charts.feature_importance }}" alt="Feature Importance"/>
+        </div>
+        <div>
+          <p style="font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:.4rem">ROC Curve</p>
+          <img src="/static/img/{{ rf.charts.roc_curve }}" alt="ROC Curve"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Gradient Boosting ────────────────────────────────────────── -->
+  <div class="model-block">
+    <div class="model-header">
+      <span style="font-size:1.6rem">🚀</span>
+      <h2>GRADIENT BOOSTING CLASSIFIER</h2>
+      <span class="model-badge badge-clf">CLASSIFICATION</span>
+    </div>
+    <div class="model-body">
+      <p style="color:var(--muted); font-size:.85rem; margin-bottom:1.2rem;">
+        120 sequential estimators. Learning rate 0.08. Subsampling 80% per tree. Benchmark against RF.
+      </p>
+
+      <div class="metrics-row">
+        <div class="metric-box">
+          <div class="mval">{{ gb.accuracy }}%</div>
+          <div class="mlbl">Test Accuracy</div>
+        </div>
+        <div class="metric-box">
+          <div class="mval">{{ gb.cv_mean }}%</div>
+          <div class="mlbl">CV Mean (5-fold)</div>
+        </div>
+        <div class="metric-box">
+          <div class="mval">{{ gb.roc_auc }}</div>
+          <div class="mlbl">ROC AUC</div>
+        </div>
+        <div class="metric-box">
+          <div class="mval">{{ gb.f1_hit }}</div>
+          <div class="mlbl">F1 – Hits</div>
+        </div>
+        <div class="metric-box">
+          <div class="mval">{{ gb.precision_hit }}</div>
+          <div class="mlbl">Precision – Hit</div>
+        </div>
+        <div class="metric-box">
+          <div class="mval">{{ gb.recall_hit }}</div>
+          <div class="mlbl">Recall – Hit</div>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div>
+          <p style="font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:.4rem">Confusion Matrix</p>
+          <img src="/static/img/{{ gb.charts.confusion_matrix }}" alt="GB Confusion Matrix"/>
+        </div>
+        <div>
+          <p style="font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:.4rem">ROC Curve</p>
+          <img src="/static/img/{{ gb.charts.roc_curve }}" alt="GB ROC Curve"/>
+        </div>
+        <div>
+          <p style="font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:.4rem">Model Comparison</p>
+          <img src="/static/img/model_comparison.png" alt="Model Comparison"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Linear Regression ───────────────────────────────────────── -->
+  <div class="model-block">
+    <div class="model-header">
+      <span style="font-size:1.6rem">📉</span>
+      <h2>LINEAR REGRESSION</h2>
+      <span class="model-badge badge-reg">REGRESSION</span>
+    </div>
+    <div class="model-body">
+      <p style="color:var(--muted); font-size:.85rem; margin-bottom:1.2rem;">
+        Predicts continuous ROI. Features scaled with StandardScaler. Used for revenue forecasting.
+      </p>
+
+      <div class="metrics-row">
+        <div class="metric-box">
+          <div class="mval">{{ lr.r2 }}</div>
+          <div class="mlbl">R² Score</div>
+        </div>
+        <div class="metric-box">
+          <div class="mval">{{ lr.rmse }}</div>
+          <div class="mlbl">RMSE</div>
+        </div>
+      </div>
+
+      <img src="/static/img/{{ lr.chart }}" alt="LR Actual vs Predicted"
+           style="width:100%; max-width:600px; border-radius:var(--radius); border:1px solid var(--border)"/>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
